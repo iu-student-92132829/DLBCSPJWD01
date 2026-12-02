@@ -1,5 +1,16 @@
 @import 'tailwindcss';
 
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    body {
+        background-color: #09090b;
+        color: #f4f4f5;
+    }
+}
+
 @layer components {
     .btn-primary {
         cursor: pointer;
@@ -8,7 +19,6 @@
         /* Make the font scale with the viewport. */
         font-size: clamp(0.875rem, 0.8rem + 0.4vw, 1.125rem);
         padding: 0.6em 1.2em;
-        margin: 0.25rem;
         background-color: #2563eb;
         color: white;
     }
@@ -23,13 +33,18 @@
         font-weight: 500;
         font-size: clamp(0.875rem, 0.8rem + 0.4vw, 1.125rem);
         padding: 0.6em 1.2em;
-        margin: 0.25rem;
-        background-color: white;
-        color: #1f2937;
-        border: 1px solid #d1d5db;
+        background-color: #27272a;
+        color: #f4f4f5;
+        border: 1px solid #3f3f46;
     }
 
     .btn-secondary:hover {
-        background-color: #f3f4f6;
+        background-color: #3f3f46;
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 }

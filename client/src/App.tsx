@@ -4,9 +4,11 @@ import Content from './components/Content';
 
 const App: Component = () => {
   return (
-    <div id="app" class="flex min-h-screen flex-col">
-      <div class="flex-none"><Header /></div>
-      <div class="flex-1 flex flex-col"><Content /></div>
+    <div id="app" class="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
+      <Header />
+      <main class="flex flex-1 flex-col">
+        <Content />
+      </main>
     </div>
   );
 };

@@ -1,29 +1,11 @@
 import ffmpeg from '@modernized/fluent-ffmpeg';
-import { getOutputTargetPath, getUploadDuration, getUploadPath, UUID } from './utils.js';
-import EventEmitter from 'node:events';
-
-export enum JobStage {
-    Enqueued = 'enqueued',
-    Processing = 'processing',
-    Completed = 'completed',
-    Failed = 'failed',
-}
-
-export interface JobData {
-    ext: string;
-    speed: number; // 1 = no speed change.
-    reverse: boolean; // false = no reverse.
-    mute: boolean; // false = no mute.
-    stage: JobStage;
-    processingProgress: number;
-    queuePosition: number | undefined; // 0 = the current processing job.
-    error: string | undefined;
-}
+import { getOutputTargetPath, getUploadPath } from '../storage/fileStorage.js';
+import { getFFmpegFilters, getUploadDuration } from './ffmpegService.js';
+import { JobData, JobStage, UUID } from '../models/job.js';
+import { emitJob, jobs } from '../repositories/jobStore.js';
 
 let generation = 0; // Current generation that is running (allows tests to be ran without influencing each other).
 let currentFfmpeg: ReturnType<typeof ffmpeg> | undefined;
-const jobs = new Map<UUID, JobData>();
-const jobEvents = new EventEmitter();
 let processingJob: UUID | undefined;
 
 /**
@@ -34,28 +16,6 @@ export function clearJobs() {
     currentFfmpeg?.kill();
     jobs.clear();
     processingJob = undefined;
-}
-
-/**
- * Emit a job to the job event listeners.
- */
-function emitJob(id: UUID) {
-    const job = jobs.get(id);
-    if (job) jobEvents.emit(id, { ...job });
-}
-
-/**
- * Register a job event listeners.
- */
-export function onJobEvent(id: UUID, listener: (jobData: JobData) => void) {
-    jobEvents.on(id, listener);
-}
-
-/**
- * Unregister a job event listeners.
- */
-export function offJobEvent(id: UUID, listener: (jobData: JobData) => void) {
-    jobEvents.off(id, listener);
 }
 
 /**
@@ -245,73 +205,4 @@ async function nextJob() {
     if (typeof processingJob === "string") {
         return processJob(processingJob);
     }
-}
-
-// Build ffmpeg filters.
-
-/**
- * Handles speeds below 0.5 by chaining multiple 'atempo' parameters.
- */
-function handleAtempo(speed: number): string {
-    // Work outside of the box.
-    if (speed >= 0.5 && speed <= 100.0) {
-        return `atempo=${speed}`;
-    }
-
-    // Chain atempo filters as ffmpeg does not allow values below '0.5'.
-
-    let remaining = speed;
-    const factors: string[] = [];
-
-    while (remaining < 0.5) {
-        factors.push('0.5');
-        remaining /= 0.5;
-    }
-
-    if (remaining !== 1.0) {
-        factors.push(remaining.toFixed(4));
-    }
-
-    return factors.map(f => `atempo=${f}`).join(',');
-}
-
-/**
- * Builds the ffmpeg filters.
- * 'mute' removes the entire audio stream to optimize file size.
- */
-function getFFmpegFilters(job: JobData): string[] {
-    const videoFilters: string[] = [];
-    const audioFilters: string[] = [];
-
-    // Handle reversing.
-    if (job.reverse) {
-        videoFilters.push('reverse');
-        audioFilters.push('areverse');
-    }
-
-    // Handle changing the speed.
-    if (job.speed !== 1) {
-        videoFilters.push(`setpts=${1 / job.speed}*PTS`);
-        audioFilters.push(handleAtempo(job.speed));
-    }
-
-    // Handle arguments
-    const args: string[] = [];
-
-    // Audio filters
-    if (job.mute) {
-        // Remove the audio stream.
-        args.push('-an');
-    } else {
-        if (audioFilters.length > 0) {
-            args.push('-af', audioFilters.join(','));
-        }
-    }
-
-    // Video filters
-    if (videoFilters.length > 0) {
-        args.push('-vf', videoFilters.join(','));
-    }
-
-    return args;
 }
