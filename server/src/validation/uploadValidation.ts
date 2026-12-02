@@ -31,6 +31,16 @@ export const validateUpload: RequestHandler = (req, res, next) => {
     // Tasks consists of a speed, if the video should be reversed, and if the video should be muted.
 
     const speed = task.speed;
+    const reverse = task.reverse;
+    const mute = task.mute;
+
+    if (typeof speed !== "number" || typeof reverse !== "boolean" || typeof mute !== "boolean") {
+        return rejectUpload(req, res, 'Task must provide a number for "speed" and a boolean for "reverse" and "mute".');
+    }
+
+    if (speed < MIN_SPEED || speed > MAX_SPEED) {
+        return rejectUpload(req, res, `Speed must be between ${MIN_SPEED} and ${MAX_SPEED}.`);
+    }
 
     res.locals.task = task;
     next();
